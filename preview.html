@@ -453,7 +453,7 @@ body.anima-printing>#anima-print-root{display:block!important;position:static!im
 @media print{@page{size:A4 portrait;margin:0}html,body{margin:0!important;padding:0!important;overflow:visible!important;background:white!important}body>:not(#receipt-sheet){display:none!important}#receipt-sheet{position:static!important;padding:0!important;overflow:visible!important;background:white!important}#receipt-sheet .sheet-toolbar{display:none!important}#sheet-pages{max-width:none!important;margin:0!important}#sheet-pages img{width:210mm!important;height:297mm!important;margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}#sheet-pages img:last-child{break-after:auto;page-break-after:auto}}
 </style></head><body>
 <main class="app"><header class="header-band"><span class="chip">経費申請</span><h1>（株）アニマ社員経費</h1><p class="subtitle">レシートの写真・PDFから経費を登録</p></header>
-<section class="entry-card" id="login-panel"><h2>社員ログイン</h2><form id="login-form"><div class="field"><label for="login-no">社員番号</label><input id="login-no" type="text" inputmode="numeric" autocomplete="username" required></div><div class="field"><label for="login-pin">携帯電話番号の下4桁</label><input id="login-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" required></div><button class="submit-btn" id="login-button">ログインする</button><p class="message" id="login-message" role="status"></p></form><button id="admin-open" class="plain-btn" type="button">管理者ログイン（原本受領）</button></section>
+<section class="entry-card" id="login-panel"><h2>社員ログイン</h2><form id="login-form"><div class="field"><label for="login-no">氏名</label><select id="login-no" autocomplete="username" required disabled><option value="">社員名を読み込んでいます…</option></select><button id="login-directory-refresh" class="plain-btn" type="button">社員名を更新</button><p class="message" id="login-directory-message" role="status"></p></div><div class="field"><label for="login-pin">携帯電話番号の下4桁</label><input id="login-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" required></div><button class="submit-btn" id="login-button">ログインする</button><p class="message" id="login-message" role="status"></p></form><button id="admin-open" class="plain-btn" type="button">管理者ログイン（原本受領）</button></section>
 <section class="entry-card" id="admin-panel" hidden><h2>管理者・原本受領チェック</h2>
 <div id="admin-login"><form id="admin-login-form"><div class="field"><label for="admin-email">管理者メールアドレス</label><input id="admin-email" type="email" autocomplete="username" required></div><div class="field"><label for="admin-password">管理者パスワード</label><input id="admin-password" type="password" autocomplete="current-password" required></div><button id="admin-login-button" class="submit-btn" type="submit">管理者ログイン</button></form><button id="admin-back" class="plain-btn" type="button">社員ログインへ戻る</button></div>
 <p id="admin-message" class="message" role="status" aria-live="polite"></p>
@@ -471,7 +471,7 @@ body.anima-printing>#anima-print-root{display:block!important;position:static!im
 <div class="field"><label for="category">店名・内容（自動入力・修正可）</label><input type="text" id="category" placeholder="店名・内容"></div>
 <div class="two"><div class="field"><label for="tax8">8%対象金額（税込）</label><input type="text" id="tax8" inputmode="numeric" pattern="[0-9,]*" placeholder="0"></div><div class="field"><label for="tax10">10%対象金額（税込）</label><input type="text" id="tax10" inputmode="numeric" pattern="[0-9,]*" placeholder="0"></div></div>
 <button class="submit-btn" id="draft-button" type="submit">⑦ 下書き登録する</button><p class="note">入力内容を確認して登録してください。下書き登録後に、履歴から申請できます。</p><p class="message" id="form-message" role="alert" aria-live="assertive" tabindex="-1"></p><button type="button" class="plain-btn" id="check-save" hidden>保存結果を確認する</button></fieldset></form></section>
-<section id="draft-section"><h2>下書き（未申請）</h2><p class="note">内容を確認して申請してください。不要な下書きは取り消せます。</p><p class="message" id="draft-message" role="status"></p><div id="draft-list"></div></section><section class="history"><div class="top-actions"><h2 style="margin:0">申請履歴</h2><button class="plain-btn" id="refresh" type="button">履歴を更新</button></div><p class="note">写真・PDFは会社用の保存先から表示します。</p><p class="message" id="history-message" role="status"></p><div id="entries-list"></div></section><p class="note" style="text-align:center">会社用・下書き取消／空欄台紙 2026.11.27-R19・中断時の入力復元／iPhone台紙印刷</p></div></main>
+<section id="draft-section"><h2>下書き（未申請）</h2><p class="note">内容を確認して申請してください。不要な下書きは取り消せます。</p><p class="message" id="draft-message" role="status"></p><div id="draft-list"></div></section><section class="history"><div class="top-actions"><h2 style="margin:0">申請履歴</h2><button class="plain-btn" id="refresh" type="button">履歴を更新</button></div><p class="note">写真・PDFは会社用の保存先から表示します。</p><p class="message" id="history-message" role="status"></p><div id="entries-list"></div></section><p class="note" style="text-align:center">会社用・下書き取消／空欄台紙 2026.11.27-R20・社員名選択／入力復元／iPhone台紙印刷</p></div></main>
 <input type="file" id="later-receipt-file" accept="image/*,application/pdf,.pdf" hidden>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden><div class="viewer-head"><strong id="viewer-title">領収書</strong><button id="print-receipt" class="plain-btn" type="button" disabled>プリント</button><a id="open-receipt" class="plain-btn" target="_blank" rel="noopener" hidden>原本を開く</a><button id="share-receipt" class="plain-btn" type="button" disabled>共有</button><a id="download-receipt" class="plain-btn" download="領収書.pdf">保存</a><button type="button" class="plain-btn" id="viewer-sheet" hidden>レシートを台紙に貼る</button><button type="button" class="plain-btn" id="viewer-close">閉じる</button></div><div id="pdf-controls" class="pdf-controls" hidden><button type="button" class="plain-btn" id="pdf-prev">前へ</button><span id="pdf-page"></span><button type="button" class="plain-btn" id="pdf-next">次へ</button><button type="button" class="plain-btn" id="pdf-minus">−</button><span id="pdf-zoom">100%</span><button type="button" class="plain-btn" id="pdf-plus">＋</button></div><div class="viewer-body" id="viewer-body"><p id="viewer-message" class="message" role="status"></p><div id="viewer-content"></div></div></div>
 
@@ -482,7 +482,7 @@ body.anima-printing>#anima-print-root{display:block!important;position:static!im
 const $ = id => document.getElementById(id);
 const money = value => Number(value || 0).toLocaleString('ja-JP');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state = { token:'', employeeNo:'', epoch:0, entries:[], ready:false, login:false, loading:false, saving:false, changing:false, receiptVersion:0, preparing:false, scanning:false, receipt:null, receiptLater:false, operationId:'', revision:0 };
+const state = { token:'', employeeNo:'', epoch:0, entries:[], ready:false, login:false, loading:false, saving:false, changing:false, receiptVersion:0, preparing:false, scanning:false, receipt:null, receiptLater:false, operationId:'', revision:0, directoryReady:false, directoryLoading:false, loginEmployees:[] };
 let pdfLoadingTask=null,pdfDoc=null, pdfPage=1, pdfZoom=1, pdfTask=null, viewerSequence=0, pdfLibrary=null, blobUrl='';
 function message(id,text) { $(id).textContent=text; }
 function errorText(error) { return String(error?.message || error || '操作に失敗しました'); }
@@ -497,7 +497,7 @@ function timed(promise,ms,text) {
 }
 const COMPANY_API_URL = "https://script.google.com/macros/s/AKfycbwL_19ZAF9qMp-_8TqOQbHGP2SPSN6RdPuzJbIoeYeDXONgBqhzF0GUoOvRnV-hloAl0A/exec";
 async function call(name,args,ms=45000) {
-  if (!['loginExpense','expenseRpc','health','loginReceiptAdmin','receiptAdminRpc'].includes(name)) throw new Error('許可されていない操作です');
+  if (!['loginExpense','expenseRpc','health','loginReceiptAdmin','receiptAdminRpc','expenseLoginEmployees'].includes(name)) throw new Error('許可されていない操作です');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -533,7 +533,9 @@ async function rpc(action,data={},ms=45000) {
 }
 function syncControls() {
   const locked=state.saving || state.changing;
-  $('login-button').disabled=state.login;
+  $('login-button').disabled=state.login||!state.directoryReady||state.directoryLoading;
+  $('login-no').disabled=state.login||state.directoryLoading||!state.directoryReady;
+  $('login-directory-refresh').disabled=state.login||state.directoryLoading;
   $('login-button').textContent=state.login?'ログインを確認しています…':'ログインする';
   $('entry-fields').disabled=!state.ready || locked;
   $('draft-button').disabled=!state.ready || locked || state.preparing || state.scanning;
@@ -615,10 +617,12 @@ async function load() {
 }
 async function login(event) {
   event.preventDefault();if(state.login)return;
+  const selectedEmployeeNo=$('login-no').value;
+  if(!state.directoryReady||state.directoryLoading||!state.loginEmployees.some(entry=>entry.employeeNo===selectedEmployeeNo)){message('login-message','氏名を選択してください。');return;}
   state.login=true;const epoch=++state.epoch;syncControls();message('login-message','会社の社員一覧を確認しています…');
   try {
-    const result=await call('loginExpense',[$('login-no').value,$('login-pin').value]);if(epoch!==state.epoch)return;
-    if(!result?.token)throw new Error('ログインを確認できませんでした。もう一度お試しください。');
+    const result=await call('loginExpense',[selectedEmployeeNo,$('login-pin').value]);if(epoch!==state.epoch)return;
+    if(!result?.token||String(result.employeeNo)!==selectedEmployeeNo)throw new Error('選択した社員のログインを確認できませんでした。もう一度お試しください。');
     state.token=result.token;state.employeeNo=String(result.employeeNo);stored(result.token);$('login-pin').value='';
     $('login-panel').hidden=true;$('workspace').hidden=false;message('user-label',result.employeeName+' さん');
     await load();
@@ -1351,4 +1355,37 @@ window.addEventListener('pagehide',captureRecovery);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)captureRecovery();});
 
 resumeExpenseSession();
+// R20: option values retain the existing employee identity; no names or credentials are hardcoded.
+let employeeDirectorySequence=0;
+async function refreshLoginEmployees(){
+ if(state.login||state.directoryLoading)return;
+ const sequence=++employeeDirectorySequence,selected=$('login-no').value;
+ state.directoryLoading=true;syncControls();message('login-directory-message','社員名を読み込んでいます…');
+ try{
+  const result=await call('expenseLoginEmployees',[],30000);
+  if(sequence!==employeeDirectorySequence)return;
+  if(!result||!Array.isArray(result.employees))throw new Error('社員一覧の応答を確認できませんでした');
+  const seen=new Set(),names=new Map();
+  for(const entry of result.employees){
+   if(!entry||typeof entry.employeeNo!=='string'||!/^\d{1,12}$/.test(entry.employeeNo)||typeof entry.employeeName!=='string'||!entry.employeeName.trim()||seen.has(entry.employeeNo))throw new Error('社員一覧に不整合があります。管理者に確認してください');
+   seen.add(entry.employeeNo);names.set(entry.employeeName,(names.get(entry.employeeName)||0)+1);
+  }
+  $('login-no').replaceChildren(new Option('氏名を選択してください',''));
+  for(const entry of result.employees){const label=entry.employeeName+(names.get(entry.employeeName)>1?'（社員番号 '+entry.employeeNo+'）':'');$('login-no').add(new Option(label,entry.employeeNo));}
+  state.loginEmployees=result.employees;state.directoryReady=result.employees.length>0;
+  if(selected&&seen.has(selected))$('login-no').value=selected;
+  else{$('login-no').value='';$('login-pin').value='';}
+  message('login-directory-message',result.employees.length?'': '登録された社員がいません。管理者が社員一覧に登録してください。');
+ }catch(error){
+  if(sequence!==employeeDirectorySequence)return;
+  state.directoryReady=false;state.loginEmployees=[];$('login-no').replaceChildren(new Option('社員名を取得できませんでした',''));$('login-pin').value='';
+  message('login-directory-message','社員名を取得できませんでした。保存側のR20追加コードと新バージョンのデプロイをご確認のうえ、「社員名を更新」を押してください。\n'+errorText(error));
+ }finally{if(sequence===employeeDirectorySequence){state.directoryLoading=false;syncControls();}}
+}
+$('login-directory-refresh').onclick=refreshLoginEmployees;
+$('login-no').addEventListener('change',()=>{$('login-pin').value='';message('login-message','');});
+setInterval(()=>{if(!document.hidden&&!$('login-panel').hidden)refreshLoginEmployees();},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('login-panel').hidden)refreshLoginEmployees();});
+refreshLoginEmployees();
+
 </script></body></html>
