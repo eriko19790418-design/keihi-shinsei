@@ -471,7 +471,7 @@ body.anima-printing>#anima-print-root{display:block!important;position:static!im
 <div class="field"><label for="category">店名・内容（自動入力・修正可）</label><input type="text" id="category" placeholder="店名・内容"></div>
 <div class="two"><div class="field"><label for="tax8">8%対象金額（税込）</label><input type="text" id="tax8" inputmode="numeric" pattern="[0-9,]*" placeholder="0"></div><div class="field"><label for="tax10">10%対象金額（税込）</label><input type="text" id="tax10" inputmode="numeric" pattern="[0-9,]*" placeholder="0"></div></div>
 <button class="submit-btn" id="draft-button" type="submit">⑦ 下書き登録する</button><p class="note">入力内容を確認して登録してください。下書き登録後に、履歴から申請できます。</p><p class="message" id="form-message" role="alert" aria-live="assertive" tabindex="-1"></p><button type="button" class="plain-btn" id="check-save" hidden>保存結果を確認する</button></fieldset></form></section>
-<section id="draft-section"><h2>下書き（未申請）</h2><p class="note">内容を確認して申請してください。不要な下書きは取り消せます。</p><p class="message" id="draft-message" role="status"></p><div id="draft-list"></div></section><section class="history"><div class="top-actions"><h2 style="margin:0">申請履歴</h2><button class="plain-btn" id="refresh" type="button">履歴を更新</button></div><p class="note">写真・PDFは会社用の保存先から表示します。</p><p class="message" id="history-message" role="status"></p><div id="entries-list"></div></section><p class="note" style="text-align:center">会社用・下書き取消／空欄台紙 2026.11.05-R17・領収書あとで提出対応</p></div></main>
+<section id="draft-section"><h2>下書き（未申請）</h2><p class="note">内容を確認して申請してください。不要な下書きは取り消せます。</p><p class="message" id="draft-message" role="status"></p><div id="draft-list"></div></section><section class="history"><div class="top-actions"><h2 style="margin:0">申請履歴</h2><button class="plain-btn" id="refresh" type="button">履歴を更新</button></div><p class="note">写真・PDFは会社用の保存先から表示します。</p><p class="message" id="history-message" role="status"></p><div id="entries-list"></div></section><p class="note" style="text-align:center">会社用・下書き取消／空欄台紙 2026.11.27-R19・中断時の入力復元／iPhone台紙印刷</p></div></main>
 <input type="file" id="later-receipt-file" accept="image/*,application/pdf,.pdf" hidden>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden><div class="viewer-head"><strong id="viewer-title">領収書</strong><button id="print-receipt" class="plain-btn" type="button" disabled>プリント</button><a id="open-receipt" class="plain-btn" target="_blank" rel="noopener" hidden>原本を開く</a><button id="share-receipt" class="plain-btn" type="button" disabled>共有</button><a id="download-receipt" class="plain-btn" download="領収書.pdf">保存</a><button type="button" class="plain-btn" id="viewer-sheet" hidden>レシートを台紙に貼る</button><button type="button" class="plain-btn" id="viewer-close">閉じる</button></div><div id="pdf-controls" class="pdf-controls" hidden><button type="button" class="plain-btn" id="pdf-prev">前へ</button><span id="pdf-page"></span><button type="button" class="plain-btn" id="pdf-next">次へ</button><button type="button" class="plain-btn" id="pdf-minus">−</button><span id="pdf-zoom">100%</span><button type="button" class="plain-btn" id="pdf-plus">＋</button></div><div class="viewer-body" id="viewer-body"><p id="viewer-message" class="message" role="status"></p><div id="viewer-content"></div></div></div>
 
@@ -568,6 +568,7 @@ function resetForm() {
   clearReceipt();$('expense-form').reset();$('employeeNo').value=employee;$('expenseDate').value=today();syncControls();
 }
 function showLogin(text='') {
+  captureRecovery();
   state.epoch++;state.token='';state.employeeNo='';state.ready=false;state.entries=[];state.login=false;state.loading=false;state.saving=false;state.changing=false;
   stored('');closeReceiptSheet();closeViewer();clearReceipt();$('expense-form').reset();$('employeeNo').value='';
   $('workspace').hidden=true;$('login-panel').hidden=false;$('entries-list').replaceChildren();$('draft-list').replaceChildren();message('draft-message','');message('login-message',text);syncControls();
@@ -606,7 +607,7 @@ async function load() {
     $('login-panel').hidden=true;$('workspace').hidden=false;
     message('user-label',data.employeeName+' さん');$('employeeNo').value=data.employeeNo+'：'+data.employeeName;
     setOptions(data.projects);renderEntries();message('load-status','');
-    refreshClosing(epoch);
+    refreshClosing(epoch);await restoreRecovery();
   }catch(error) {
     if(epoch!==state.epoch)return;
     message('load-status',errorText(error));$('load-retry').hidden=false;
@@ -650,11 +651,13 @@ function showThumbnail(data,caption) {
 async function handleReceiptFile(file) {
   if(!file || state.saving || state.changing)return;
   if(state.receipt && !confirm('選択した写真・PDFを変更して、もう一度読み取りますか？'))return;
+  const selectionEpoch=state.epoch,selectionVersion=++state.receiptVersion;state.preparing=true;syncControls();
+  await preserveCameraFile(file);if(!state.ready||selectionEpoch!==state.epoch||selectionVersion!==state.receiptVersion)return;
   clearReceipt();const version=state.receiptVersion,epoch=state.epoch;
   state.preparing=true;message('form-message','');message('receipt-preview','写真・PDFを読み込んでいます…');syncControls();
   try {
     const data=await preparePhoto(file);if(version!==state.receiptVersion || epoch!==state.epoch)return;state.receiptLater=false;
-    state.receipt={data,name:file.name,images:[],preview:''};state.operationId=newId();
+    state.receipt={data,name:file.name,images:[],preview:''};state.operationId=newId();captureRecovery();
     if(data.startsWith('data:application/pdf')) {
       message('receipt-preview','PDFのプレビューを準備しています…');syncControls();
       try {
@@ -697,6 +700,7 @@ function showOcrCompletion(result,missing) {
   const details=['利用日：'+(result.date || '未読取'), '金額：'+(result.amount!=null?money(result.amount)+'円':'未読取')];
   if(missing.length)details.push('未読取：'+missing.join('・')+'。入力欄で補ってください。');
   else details.push('読み取った内容を確認してください。');
+  captureRecovery();
   message('ocr-complete-detail',details.join('\n'));
   $('ocr-complete-dialog').showModal();
 }
@@ -742,7 +746,7 @@ function acceptSavedDraft(result,id) {
   if(!entry || entry.id!==id || String(entry.employeeNo)!==state.employeeNo)throw new Error('本人の保存結果を確認できませんでした。管理者に連絡してください。');
   // Mark completion before touching the form or drawing history.
   state.saving=false;state.entries=state.entries.filter(item=>entryKey(item)!==entryKey(entry)).concat(entry);
-  resetForm();syncControls();
+  forgetRecovery();resetForm();syncControls();
   const done=(entry.receiptLater?'領収書をあとで提出する下書きを登録しました。申請番号：':'下書きを登録しました。申請番号：')+(entry.applicationNumber || '履歴をご確認ください')+'。';
   message('form-message',done+(result.warning || '履歴で確認して申請してください。'));
   try {renderEntries();}catch(error){message('history-message','下書きは保存済みです。履歴の表示を更新してください。');}
@@ -792,6 +796,7 @@ async function saveDraft(event) {
   event.preventDefault();if(state.saving || state.changing || state.preparing || state.scanning || !state.ready)return;
   if(!validateDraft())return;
   const payload={id:state.operationId || (state.operationId=newId()),photoData:state.receipt?.data||'',previewPhotoData:state.receipt?.preview||'',receiptLater:state.receiptLater&&!state.receipt,expenseDate:$('expenseDate').value,projectName:$('projectName').value,paymentMethod:$('paymentMethod').value,amount:number('amount'),category:$('category').value,memo1:$('memo1').value,memo2:$('memo2').value,memo3:$('memo3').value,tax8:number('tax8'),tax10:number('tax10')};
+  captureRecovery();
   const epoch=state.epoch;state.revision++;state.saving=true;$('check-save').hidden=true;message('form-message','会社の保存先に下書きを登録しています…');syncControls();
   try {
     if(state.receiptLater){try{const capabilities=await rpc('receiptLaterCapabilities');if(epoch!==state.epoch)return;if(!capabilities?.receiptLater)throw new Error('未対応');}catch(error){message('form-message','あとで提出機能の保存先がまだ更新されていません。経理担当者にR17の追加コードと新バージョンのデプロイをご確認ください。');return;}}
@@ -902,9 +907,9 @@ function bind() {
   for(const node of $('expense-form').querySelectorAll('input,select,textarea')){node.addEventListener('input',()=>clearFieldError(node));node.addEventListener('change',()=>clearFieldError(node));}
   $('check-save').onclick=checkSaveResult;
   $('ocr-complete-ok').onclick=()=>{$('ocr-complete-dialog').close();$('expenseDate').scrollIntoView({behavior:'smooth',block:'center'});$('expenseDate').focus({preventScroll:true});};
-  $('clear-receipt').onclick=()=>clearReceipt(true);$('ocr-stop').onclick=stopOcr;$('ocr-retry').onclick=()=>runOcr();
+  $('clear-receipt').onclick=()=>{clearReceipt(true);captureRecovery();};$('ocr-stop').onclick=stopOcr;$('ocr-retry').onclick=()=>runOcr();
   $('refresh').onclick=()=>load();$('load-retry').onclick=()=>load();$('closing-retry').onclick=()=>refreshClosing();
-  $('logout-button').onclick=()=>{if((state.receipt||state.receiptLater) && !confirm('入力中の内容を破棄してログアウトしますか？'))return;const token=state.token;showLogin();call('expenseRpc',[token,'logout',{}],10000).catch(()=>{});};
+  $('logout-button').onclick=()=>{if((state.receipt||state.receiptLater) && !confirm('入力中の内容を破棄してログアウトしますか？'))return;const token=state.token;forgetRecovery();state.ready=false;showLogin();call('expenseRpc',[token,'logout',{}],10000).catch(()=>{});};
   $('viewer-close').onclick=closeViewer;document.addEventListener('keydown',event=>{if(event.key==='Escape')closeViewer();});
   $('preview-action').onclick=()=>{if(state.receipt){const sequence=startViewer();showReceipt(state.receipt.data,state.receipt.name,sequence,state.receipt.preview);}};
   window.addEventListener('beforeunload',event=>{if(state.receipt||state.receiptLater){event.preventDefault();event.returnValue='';}});
@@ -1019,7 +1024,7 @@ async function openReceiptSheet(entry){
     $('sheet-pdf').href=sheetBlobUrl;$('sheet-pdf').hidden=false;
     $('sheet-save').href=sheetBlobUrl;$('sheet-save').download='領収書貼付台紙_'+(entry.applicationNumber||'未採番')+'.pdf';$('sheet-save').hidden=false;
     $('sheet-print').disabled=false;
-    message('sheet-message','原本を貼る空欄付きの台紙です。レシート画像は印字しません。「台紙を印刷」を押すと印刷設定が開きます。');
+    message('sheet-message','原本を貼る空欄付きの台紙です。レシート画像は印字しません。「台紙を印刷」を押してください。iPhoneでは共有メニューの「プリント」を選びます。開かない場合は「台紙PDFを開く」から印刷できます。');
   }catch(error){message('sheet-message',errorText(error)+' 閉じてからもう一度お試しください。');$('sheet-pages').replaceChildren();}
 }
 
@@ -1079,7 +1084,12 @@ async function prepareReceiptPrint(doc,seq){
   receiptPrintPages=pages;$('print-receipt').disabled=false;
 }
 $('print-receipt').onclick=()=>directPrint(receiptPrintPages,'領収書_'+(viewerEntry?.applicationNumber||'印刷'),'viewer-message');
-$('sheet-print').onclick=()=>directPrint(sheetPrintPages,'領収書貼付台紙','sheet-message');
+function printMountingSheet(){
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios){sharePrintFile(sheetShareFile,'sheet-message','「台紙PDFを開く」→共有マーク→プリントを選んでください。');return;}
+ directPrint(sheetPrintPages,'領収書貼付台紙','sheet-message');
+}
+$('sheet-print').onclick=printMountingSheet;
 
 const receiptAdmin={token:'',email:'',entries:[],busy:false,loading:false,epoch:0};
 function showReceiptAdmin(){
@@ -1254,8 +1264,7 @@ setInterval(refreshProjectChoices,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshProjectChoices();});
 
 bind();$('expenseDate').value=today();syncControls();
-// Re-authenticate explicitly on every newly opened page; do not restore a previous employee automatically.
-stored('');
+// R19 restores only this tab's token, and verifies its employee with the server before restoring inputs.
 let deferredReceiptUpload=null;
 function setReceiptLater(){
  if(state.saving||state.changing)return;
@@ -1276,7 +1285,70 @@ async function submitDeferredReceipt(file){
  }catch(error){if(epoch===state.epoch)message('history-message',errorText(error)+' 履歴を更新して提出済みか確認してください。申請を作り直す必要はありません。');}
  finally{if(epoch===state.epoch){state.changing=false;syncControls();}}
 }
-$('receipt-later').onclick=setReceiptLater;
+$('receipt-later').onclick=()=>{setReceiptLater();captureRecovery();};
 $('later-receipt-file').onchange=()=>submitDeferredReceipt($('later-receipt-file').files[0]);
 
+// R19: keep one tab's interrupted draft; never restore across employee identities.
+const recoveryFields=['expenseDate','projectName','paymentMethod','amount','category','memo1','memo2','memo3','tax8','tax10'];
+const recoverySessionKey='anima-expense-recovery-r19';
+let recoveryState=null,recoveryRestoring=false,recoveryWrite=Promise.resolve(),recoveryReceiptRef=null,recoveryDb;
+try{recoveryState=JSON.parse(sessionStorage.getItem(recoverySessionKey)||'null');}catch(_){}
+function recoveryStorageIssue(){message('form-message','この端末では入力途中の自動保管ができません。登録前に画面を閉じず、写真はカメラアプリで撮影してアルバムから選んでください。');}
+function recoveryDatabase(){
+ if(!recoveryDb)recoveryDb=new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(new Error('保存領域なし'));return;}const request=indexedDB.open('anima-expense-recovery-r19',1);request.onupgradeneeded=()=>request.result.createObjectStore('drafts');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+ return recoveryDb;
+}
+async function recoveryRecord(action,key,value){
+ const db=await recoveryDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction('drafts',action==='get'?'readonly':'readwrite'),store=tx.objectStore('drafts');const r=action==='get'?store.get(key):action==='delete'?store.delete(key):store.put(value,key);let result;r.onsuccess=()=>result=r.result;tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||new Error('保管失敗'));});
+}
+function forgetRecovery(){
+ const old=recoveryState;recoveryState=null;recoveryReceiptRef=null;try{sessionStorage.removeItem(recoverySessionKey);}catch(_){}
+ if(old?.key)recoveryWrite=recoveryWrite.catch(()=>{}).then(()=>recoveryRecord('delete',old.key)).catch(()=>{});
+}
+function captureRecovery(){
+ if(recoveryRestoring||!state.ready||!state.employeeNo)return;
+ if(recoveryState&&recoveryState.employeeNo!==state.employeeNo)forgetRecovery();
+ const values=Object.fromEntries(recoveryFields.map(id=>[id,$(id).value]));
+ const meaningful=state.receipt||state.receiptLater||state.operationId||values.amount||values.memo1||values.memo2||values.memo3||values.projectName||values.paymentMethod;
+ if(!meaningful&&!recoveryState)return;
+ recoveryState={...(recoveryState||{}),key:recoveryState?.key||newId(),employeeNo:state.employeeNo,updated:Date.now(),values,receiptLater:state.receiptLater,operationId:state.operationId,hasReceipt:!!state.receipt};
+ try{sessionStorage.setItem(recoverySessionKey,JSON.stringify(recoveryState));}catch(_){recoveryStorageIssue();}
+ if(state.receipt!==recoveryReceiptRef){
+  recoveryReceiptRef=state.receipt;const key=recoveryState.key,receipt=state.receipt?{data:state.receipt.data,name:state.receipt.name}:null;
+  recoveryWrite=recoveryWrite.catch(()=>{}).then(()=>recoveryRecord('put',key,{receipt,pendingFile:null})).catch(()=>recoveryStorageIssue());
+ }
+}
+async function preserveCameraFile(file){
+ captureRecovery();if(!recoveryState){recoveryState={key:newId(),employeeNo:state.employeeNo,updated:Date.now(),values:Object.fromEntries(recoveryFields.map(id=>[id,$(id).value])),receiptLater:false,operationId:'',hasReceipt:false};}
+ const key=recoveryState.key;try{sessionStorage.setItem(recoverySessionKey,JSON.stringify(recoveryState));await recoveryWrite;await recoveryRecord('put',key,{receipt:null,pendingFile:file});recoveryReceiptRef=null;}catch(_){recoveryStorageIssue();}
+}
+async function restoreRecovery(){
+ if(recoveryRestoring||!recoveryState||!state.ready)return;
+ if(recoveryState.employeeNo!==state.employeeNo||Date.now()-recoveryState.updated>24*60*60*1000){forgetRecovery();return;}
+ const saved=recoveryState,epoch=state.epoch;
+ if(saved.operationId&&state.entries.some(e=>e.id===saved.operationId)){forgetRecovery();message('form-message','中断前の下書きは登録済みです。履歴で確認してください。');return;}
+ recoveryRestoring=true;
+ try{
+  let record;try{await recoveryWrite;record=await recoveryRecord('get',saved.key);}catch(_){/* Text is retained separately if file storage is unavailable. */}
+  if(epoch!==state.epoch||!state.ready||saved.employeeNo!==state.employeeNo)return;
+  for(const id of recoveryFields)if(typeof saved.values?.[id]==='string')$(id).value=saved.values[id];
+  state.operationId=saved.operationId||'';state.receiptLater=!!saved.receiptLater;
+  if(record?.receipt?.data){state.receipt={...record.receipt,preview:'',images:[]};state.receiptLater=false;recoveryReceiptRef=state.receipt;if(state.receipt.data.startsWith('data:image/'))showThumbnail(state.receipt.data);else message('receipt-preview','復元済み：'+state.receipt.name);}
+  else if(record?.pendingFile){state.receipt={data:await preparePhoto(record.pendingFile),name:record.pendingFile.name,preview:'',images:[]};if(epoch!==state.epoch)return;state.receiptLater=false;state.operationId=state.operationId||newId();recoveryReceiptRef=null;message('receipt-preview','写真を復元しました。内容を確認してください。');}
+  else if(state.receiptLater)message('receipt-preview','領収書はあとで提出します。');
+  message('form-message',saved.hasReceipt&&!state.receipt?'入力内容を復元しました。写真をもう一度選んでください。':'中断前の入力を復元しました。内容を確認してから下書き登録してください。');syncControls();
+ }catch(error){if(epoch===state.epoch)message('form-message','入力内容を復元しましたが、写真を開けませんでした。写真をもう一度選んでください。');}
+ finally{recoveryRestoring=false;if(epoch===state.epoch)captureRecovery();}
+}
+async function resumeExpenseSession(){
+ const token=stored();if(!token)return;
+ state.token=token;state.login=true;syncControls();message('login-message','ログインと入力途中の内容を確認しています…');
+ try{await load();if(!state.ready&&state.token){state.token='';stored('');message('login-message','接続を確認して、同じ社員番号でログインしてください。入力途中の保管内容はログイン後に復元します。');}}
+ finally{state.login=false;syncControls();}
+}
+for(const id of recoveryFields){$(id).addEventListener('input',captureRecovery);$(id).addEventListener('change',captureRecovery);$(id).addEventListener('focus',captureRecovery);}
+window.addEventListener('pagehide',captureRecovery);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)captureRecovery();});
+
+resumeExpenseSession();
 </script></body></html>
